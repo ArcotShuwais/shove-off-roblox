@@ -223,7 +223,7 @@ function ShoveService.createBlast(position, color, startSize, endSize, lifetime,
 end
 
 -- Straight neon streak between two points. Used for the Dash trail and the
--- Magnet Pull beam.
+-- Shockwave Push radial streaks.
 function ShoveService.createBeam(from, to, color, thickness, lifetime, transparency)
 	local delta = to - from
 	local length = delta.Magnitude

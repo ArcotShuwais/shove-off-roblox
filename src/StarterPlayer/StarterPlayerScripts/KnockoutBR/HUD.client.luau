@@ -10,7 +10,7 @@
 	  * Big round SHOVE button in the bottom-right corner, with a cooldown
 	    fill and countdown number. (Desktop test key: E.)
 	  * A second round button right above it for the Power Orb ability you
-	    hold (DASH / SLAM / TORNADO / MAGNET), in the ability's colour, with
+	    hold (DASH / SLAM / TORNADO / PUSH), in the ability's colour, with
 	    its own cooldown fill. It is hidden until you pick up an orb.
 	    (Desktop test key: Q.)
 	  * Big centre banner for the 3-2-1 countdown, "SHOVE!", and the winner.
@@ -23,7 +23,7 @@
 	The server is the boss for cool-downs: every RoundState message carries
 	the real cool-down left for SHOVE and for the held ability. The buttons
 	start counting down on the tap for instant feedback, then snap to the
-	server value (so a rejected tap, like using Magnet Pull with nobody in
+	server value (so a rejected tap, like using Shockwave Push with nobody in
 	range, does not leave the button stuck on cool-down).
 
 	It also turns server messages into sounds and screen shake (see ClientFx).
@@ -4516,10 +4516,11 @@ gameFxEvent.OnClientEvent:Connect(function(message)
 				ClientFx.play(abilityConfig.Sound or "Shove", 1.0, 1.0)
 				if message.ability == "GroundSlam" then
 					ClientFx.shake(0.3, 0.22)
+				elseif message.ability == "MagnetPull" then
+					ClientFx.shake(0.35, 0.2)
 				end
 			end
-			-- Turn to face the way the ability went (or was aimed), so a pulled rival
-			-- ends up in front of you, inside the SHOVE cone.
+			-- Turn to face the way the ability went (or was aimed), when it has a direction.
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			if root and typeof(message.aim) == "Vector3" then
 				root.CFrame = CFrame.lookAt(root.Position, root.Position + message.aim)

@@ -194,8 +194,8 @@ Config.Orbs = {
 Config.Abilities = {
 	Order = { "DashStrike", "GroundSlam", "TornadoPush", "MagnetPull" },
 
-	-- Dash Strike: a short, flat dash the way you face, rivals or not. No lift and
-	-- no self knockback. Hard-stops before the arena edge so it can never throw
+	-- Dash Strike: a snappy, flat dash the way you face, rivals or not. No lift
+	-- and no self knockback. Hard-stops before the arena edge so it can never throw
 	-- you into the void. Hits rivals you pass.
 	DashStrike = {
 		DisplayName = "DASH STRIKE",
@@ -203,10 +203,10 @@ Config.Abilities = {
 		Glyph = "dashfist",
 		Color = Color3.fromRGB(30, 135, 255),
 		Sound = "Dash",
-		AimRange = 12, -- studs: bots only dash at a rival this close (Distance + HitRadius, so it always reaches)
+		AimRange = 24, -- studs: bots only dash at a rival this close (Distance + HitRadius, so it always reaches)
 		AimVertical = 8, -- studs above/below you that can be aimed at
-		Distance = 8, -- studs you travel (was 34: short lunge)
-		Duration = 0.2, -- seconds the lunge lasts (8 / 0.2 = 40 studs/s, was 155)
+		Distance = 20, -- studs you travel (2.5x the old 8-stud lunge)
+		Duration = 0.25, -- seconds the lunge lasts (20 / 0.25 = 80 studs/s)
 		HitGrace = 0.15, -- seconds after the lunge that still count as a hit (covers network lag)
 		EdgeMargin = 5, -- studs inside the floor's current edge where the lunge hard-stops
 		WarnedMargin = 1.5, -- studs before a red (about to fall) ring where a dash from inside stops
@@ -216,7 +216,7 @@ Config.Abilities = {
 		Knockback = 62, -- sideways push on rivals you pass
 		Upward = 28,
 		StunTime = 0.38,
-		BotRange = 12,
+		BotRange = 22,
 	},
 
 	-- Ground Slam: hop up, smash down, and blast everyone around you outward.
@@ -262,26 +262,22 @@ Config.Abilities = {
 		BotRange = 24,
 	},
 
-	-- Magnet Pull: yank a rival to your feet, then SHOVE. Picks the nearest rival
-	-- in the forward arc, and falls back to the plainly nearest rival in range
-	-- (ignoring the cone) if nobody is in the arc. Needs a rival within Range.
+	-- Shockwave Push (internal ID kept as MagnetPull so orb/emblem mappings stay
+	-- intact): Smash-style 360-degree AoE shockwave that shoves every rival
+	-- within Radius radially away from you. Needs at least one rival in range.
 	MagnetPull = {
-		DisplayName = "MAGNET PULL",
-		ShortName = "MAGNET",
+		DisplayName = "SHOCKWAVE PUSH",
+		ShortName = "PUSH",
 		Glyph = "magnet",
 		Color = Color3.fromRGB(230, 50, 165),
 		Sound = "Magnet",
-		Range = 26, -- studs the pull reaches
-		ConeDegrees = 130, -- total width of the preferred forward arc
-		VerticalRange = 10, -- studs above/below you that can be pulled
-		TargetRadius = 2.5, -- extra forgiveness around the target
-		PullSpeed = 110, -- studs per second the victim flies toward you
-		StopDistance = 4.5, -- studs in front of you where the victim stops (inside SHOVE range)
-		BrakeRate = 15, -- slows the pull near the end (higher = later braking) so nobody lands on top of you
-		MaxHold = 0.5, -- longest pull time before the victim is braked
-		Lift = 2, -- small upward pop at the start of the pull
-		StunTime = 0.38, -- seconds the victim is helpless after arriving (your combo window)
-		BotRange = 24,
+		Radius = 20, -- studs around you that get shoved outward
+		VerticalRange = 10, -- studs above/below you that get pushed
+		TargetRadius = 2.5, -- extra forgiveness around each rival
+		Knockback = 66, -- strong radial push away from you (not an instant KO from center)
+		Upward = 30, -- Smash-style pop upward
+		StunTime = 0.4, -- seconds rivals are helpless after the shockwave
+		BotRange = 18,
 	},
 }
 
@@ -468,7 +464,7 @@ Config.Sounds = {
 	Dash = { id = "rbxassetid://9119466852", volume = 0.85, pitch = 1.25 }, -- fast pass-by whoosh
 	Slam = { id = "rbxassetid://9120703361", volume = 0.95, pitch = 0.62 }, -- heavy downward whoosh
 	Tornado = { id = "rbxassetid://9120703361", volume = 0.9, pitch = 0.85 }, -- long wind wall whoosh
-	Magnet = { id = "rbxassetid://9125646918", volume = 0.85, pitch = 0.8 }, -- pulling shimmer
+	Magnet = { id = "rbxassetid://9125646918", volume = 0.85, pitch = 0.8 }, -- shockwave push shimmer
 
 	-- Coin and quest cues (same public assets, higher pitch)
 	Coin = { id = "rbxassetid://9125646918", volume = 0.75, pitch = 1.7 }, -- short bright coin chime

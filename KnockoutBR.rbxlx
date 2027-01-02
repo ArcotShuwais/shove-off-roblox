@@ -210,8 +210,8 @@ Config.Orbs = {
 Config.Abilities = {
 	Order = { "DashStrike", "GroundSlam", "TornadoPush", "MagnetPull" },
 
-	-- Dash Strike: a short, flat dash the way you face, rivals or not. No lift and
-	-- no self knockback. Hard-stops before the arena edge so it can never throw
+	-- Dash Strike: a snappy, flat dash the way you face, rivals or not. No lift
+	-- and no self knockback. Hard-stops before the arena edge so it can never throw
 	-- you into the void. Hits rivals you pass.
 	DashStrike = {
 		DisplayName = "DASH STRIKE",
@@ -219,10 +219,10 @@ Config.Abilities = {
 		Glyph = "dashfist",
 		Color = Color3.fromRGB(30, 135, 255),
 		Sound = "Dash",
-		AimRange = 12, -- studs: bots only dash at a rival this close (Distance + HitRadius, so it always reaches)
+		AimRange = 24, -- studs: bots only dash at a rival this close (Distance + HitRadius, so it always reaches)
 		AimVertical = 8, -- studs above/below you that can be aimed at
-		Distance = 8, -- studs you travel (was 34: short lunge)
-		Duration = 0.2, -- seconds the lunge lasts (8 / 0.2 = 40 studs/s, was 155)
+		Distance = 20, -- studs you travel (2.5x the old 8-stud lunge)
+		Duration = 0.25, -- seconds the lunge lasts (20 / 0.25 = 80 studs/s)
 		HitGrace = 0.15, -- seconds after the lunge that still count as a hit (covers network lag)
 		EdgeMargin = 5, -- studs inside the floor's current edge where the lunge hard-stops
 		WarnedMargin = 1.5, -- studs before a red (about to fall) ring where a dash from inside stops
@@ -232,7 +232,7 @@ Config.Abilities = {
 		Knockback = 62, -- sideways push on rivals you pass
 		Upward = 28,
 		StunTime = 0.38,
-		BotRange = 12,
+		BotRange = 22,
 	},
 
 	-- Ground Slam: hop up, smash down, and blast everyone around you outward.
@@ -278,26 +278,22 @@ Config.Abilities = {
 		BotRange = 24,
 	},
 
-	-- Magnet Pull: yank a rival to your feet, then SHOVE. Picks the nearest rival
-	-- in the forward arc, and falls back to the plainly nearest rival in range
-	-- (ignoring the cone) if nobody is in the arc. Needs a rival within Range.
+	-- Shockwave Push (internal ID kept as MagnetPull so orb/emblem mappings stay
+	-- intact): Smash-style 360-degree AoE shockwave that shoves every rival
+	-- within Radius radially away from you. Needs at least one rival in range.
 	MagnetPull = {
-		DisplayName = "MAGNET PULL",
-		ShortName = "MAGNET",
+		DisplayName = "SHOCKWAVE PUSH",
+		ShortName = "PUSH",
 		Glyph = "magnet",
 		Color = Color3.fromRGB(230, 50, 165),
 		Sound = "Magnet",
-		Range = 26, -- studs the pull reaches
-		ConeDegrees = 130, -- total width of the preferred forward arc
-		VerticalRange = 10, -- studs above/below you that can be pulled
-		TargetRadius = 2.5, -- extra forgiveness around the target
-		PullSpeed = 110, -- studs per second the victim flies toward you
-		StopDistance = 4.5, -- studs in front of you where the victim stops (inside SHOVE range)
-		BrakeRate = 15, -- slows the pull near the end (higher = later braking) so nobody lands on top of you
-		MaxHold = 0.5, -- longest pull time before the victim is braked
-		Lift = 2, -- small upward pop at the start of the pull
-		StunTime = 0.38, -- seconds the victim is helpless after arriving (your combo window)
-		BotRange = 24,
+		Radius = 20, -- studs around you that get shoved outward
+		VerticalRange = 10, -- studs above/below you that get pushed
+		TargetRadius = 2.5, -- extra forgiveness around each rival
+		Knockback = 66, -- strong radial push away from you (not an instant KO from center)
+		Upward = 30, -- Smash-style pop upward
+		StunTime = 0.4, -- seconds rivals are helpless after the shockwave
+		BotRange = 18,
 	},
 }
 
@@ -484,7 +480,7 @@ Config.Sounds = {
 	Dash = { id = "rbxassetid://9119466852", volume = 0.85, pitch = 1.25 }, -- fast pass-by whoosh
 	Slam = { id = "rbxassetid://9120703361", volume = 0.95, pitch = 0.62 }, -- heavy downward whoosh
 	Tornado = { id = "rbxassetid://9120703361", volume = 0.9, pitch = 0.85 }, -- long wind wall whoosh
-	Magnet = { id = "rbxassetid://9125646918", volume = 0.85, pitch = 0.8 }, -- pulling shimmer
+	Magnet = { id = "rbxassetid://9125646918", volume = 0.85, pitch = 0.8 }, -- shockwave push shimmer
 
 	-- Coin and quest cues (same public assets, higher pitch)
 	Coin = { id = "rbxassetid://9125646918", volume = 0.75, pitch = 1.7 }, -- short bright coin chime
@@ -1104,10 +1100,10 @@ return Config
 	Config.Orbs.AbilityCycle). A fighter holds at most ONE ability at a time
 	(fighter.ability). Picking up another orb swaps it.
 
-	  1. DashStrike  - short low dash the way you face, knock aside anyone in the path.
+	  1. DashStrike  - snappy flat dash the way you face, knock aside anyone in the path.
 	  2. GroundSlam  - hop up, smash down, blast everyone nearby outward.
 	  3. TornadoPush - send a wide wind wall toward the nearest rival that sweeps everyone it touches.
-	  4. MagnetPull  - yank the nearest rival to your feet, then SHOVE.
+	  4. MagnetPull  - Shockwave Push: 360-degree AoE blast shoving every nearby rival outward.
 
 	Every ability is ONE-TIME USE: a successful tap spends the charge
 	(fighter.ability becomes nil), the HUD button disappears, and the player
@@ -1270,7 +1266,7 @@ local function startDashStrike(fighter, fighters, _now)
 	-- dash speed nor a held run key carries the dasher over it.
 	local speed = cfg.Distance / math.max(cfg.Duration, 0.05)
 	local duration = math.max(travel / speed, 0.03)
-	local brake = if room < cfg.Distance then cfg.EdgeBrake else 0
+	local brake = if room < cfg.Distance then cfg.EdgeBrake else 0.06
 	local velocity = if travel > 0.5 then direction * speed else Vector3.zero
 	if not ShoveService.launch(fighter, velocity, duration + brake, 0, true) then
 		return false
@@ -1297,7 +1293,7 @@ local function startDashStrike(fighter, fighters, _now)
 
 	task.spawn(function()
 		local startedAt = os.clock()
-		local lastTrailPosition = root.Position
+		local lastTrailPosition = origin
 		local hitSet = {} -- every fighter is knocked aside only once per dash
 		local side = Vector3.new(-direction.Z, 0, direction.X)
 
@@ -1317,17 +1313,19 @@ local function startDashStrike(fighter, fighters, _now)
 			-- Where the lunge should be by now (a player's own position arrives late).
 			local lunged = origin + direction * math.min(speed * (os.clock() - startedAt), travel)
 
-			-- Leave a short streak behind us every few studs.
-			if (position - lastTrailPosition).Magnitude >= 3 then
+			-- Leave a streak along the planned lunge so replication lag never cuts
+			-- the trail short before the full dash distance (stops cleanly at travel).
+			local elapsed = os.clock() - startedAt
+			if (lunged - lastTrailPosition).Magnitude >= 3 or (elapsed >= duration and (lunged - lastTrailPosition).Magnitude >= 0.5) then
 				ShoveService.createBeam(
 					lastTrailPosition + Vector3.new(0, 3, 0),
-					position + Vector3.new(0, 3, 0),
+					lunged + Vector3.new(0, 3, 0),
 					cfg.Color,
 					3,
-					0.22,
+					0.28,
 					0.3
 				)
-				lastTrailPosition = position
+				lastTrailPosition = lunged
 			end
 
 			-- Knock aside anyone we pass.
@@ -1546,7 +1544,7 @@ local function startTornadoPush(fighter, fighters, _now)
 end
 
 -- ============================================================================
--- 4. Magnet Pull
+-- 4. Shockwave Push (internal ID: MagnetPull)
 -- ============================================================================
 
 local function startMagnetPull(fighter, fighters, _now)
@@ -1555,81 +1553,45 @@ local function startMagnetPull(fighter, fighters, _now)
 	local origin = root.Position
 	local forward = ShoveService.flatDirection(root.CFrame.LookVector, Vector3.new(1, 0, 0))
 
-	-- Nearest rival inside the forward arc.
-	local hits = ShoveService.findTargets(fighters, origin, forward, {
-		range = cfg.Range,
-		coneDegrees = cfg.ConeDegrees,
-		verticalRange = cfg.VerticalRange,
-		targetRadius = cfg.TargetRadius,
-		maxTargets = 1,
-	}, fighter)
-	if #hits == 0 then
-		-- Nobody in the arc: fall back to the plainly nearest rival in range,
-		-- ignoring the cone, so the pull still works on the first tap.
-		hits = ShoveService.findTargets(fighters, origin, forward, {
-			range = cfg.Range,
-			coneDegrees = 360,
-			verticalRange = cfg.VerticalRange,
-			targetRadius = cfg.TargetRadius,
-			maxTargets = 1,
-		}, fighter)
+	-- Gather every targetable rival within the radial shockwave area.
+	local hits = {}
+	for _, target in fighters do
+		if target ~= fighter and ShoveService.canBeHit(target) then
+			local offset = target.root.Position - origin
+			local flat = Vector3.new(offset.X, 0, offset.Z)
+			if flat.Magnitude <= cfg.Radius + cfg.TargetRadius and math.abs(offset.Y) <= cfg.VerticalRange then
+				table.insert(hits, { fighter = target, flat = flat })
+			end
+		end
 	end
-	local target = hits[1] and hits[1].fighter
-	if not target then
+	if #hits == 0 then
 		return false -- nothing in reach: the charge is kept
 	end
 
-	ShoveService.credit(fighter, target, os.clock())
+	-- Readable radial AoE VFX so everyone sees the exact shockwave radius.
+	local floorCenter = Vector3.new(origin.X, origin.Y - 2.6, origin.Z)
+	ShoveService.createRing(floorCenter, cfg.Color, 2, cfg.Radius, 0.36, 0.9)
+	ShoveService.createRing(floorCenter + Vector3.new(0, 0.25, 0), Color3.fromRGB(255, 220, 245), 1.5, cfg.Radius * 0.72, 0.26, 0.6)
+	ShoveService.createBlast(origin, cfg.Color, 2, cfg.Radius * 0.85, 0.24)
+	reportImpact(fighter, "MagnetPull")
 
-	local targetRoot = target.root
-	local delta = origin - targetRoot.Position
-	local flat = Vector3.new(delta.X, 0, delta.Z)
-	local direction = ShoveService.flatDirection(flat, -forward) -- from the victim toward the caster
-
-	-- Clear effect: a bright beam from chest to chest and a flash on the victim.
-	ShoveService.createBeam(origin + Vector3.new(0, 3, 0), targetRoot.Position + Vector3.new(0, 3, 0), cfg.Color, 2.2, 0.3, 0.1)
-	ShoveService.createBlast(targetRoot.Position + Vector3.new(0, 2, 0), cfg.Color, 1.5, 5.5, 0.25)
-
-	-- 1. Yank them in (this replaces any knockback already running on them).
-	if not ShoveService.launch(target, direction * cfg.PullSpeed + Vector3.new(0, cfg.Lift, 0), cfg.MaxHold, 0) then
-		return false
+	-- Shove every rival in range radially away from the caster.
+	for _, entry in hits do
+		local target = entry.fighter
+		local targetRoot = target.root
+		if targetRoot and targetRoot.Parent then
+			local pushDirection = ShoveService.flatDirection(entry.flat, forward)
+			ShoveService.createBeam(
+				origin + Vector3.new(0, 1.5, 0),
+				targetRoot.Position + Vector3.new(0, 1.5, 0),
+				cfg.Color,
+				1.4,
+				0.22,
+				0.2
+			)
+			hitVictim(fighter, target, "MagnetPull", pushDirection, cfg.Knockback, cfg.Upward, cfg.StunTime, cfg.Color)
+		end
 	end
-	local token = target.knockToken
-	fighter.abilityAim = -direction
-	reportHit(fighter, target, "MagnetPull")
-
-	-- 2. Steer the victim toward a spot in SHOVE range of the caster until they
-	-- arrive, then brake them and hold them still for the SHOVE combo.
-	task.spawn(function()
-		local startedAt = os.clock()
-		while isRoundActive() and ShoveService.isTargetable(target) and target.knockToken == token do
-			local casterRoot = fighter.root
-			local victimRoot = target.root
-			if not casterRoot or not casterRoot.Parent or not victimRoot or not victimRoot.Parent then
-				break
-			end
-			local fromCaster = victimRoot.Position - casterRoot.Position
-			local flatOffset = Vector3.new(fromCaster.X, 0, fromCaster.Z)
-			if flatOffset.Magnitude <= cfg.StopDistance + 0.5 then
-				break -- close enough to SHOVE
-			end
-			if os.clock() - startedAt >= cfg.MaxHold then
-				break
-			end
-			local toCaster = ShoveService.flatDirection(-flatOffset, -forward)
-			local constraint = victimRoot:FindFirstChild("LaunchVelocity")
-			if constraint and constraint:IsA("LinearVelocity") then
-				-- Ease off near the end, so they stop in front of you, not on you.
-				local speed = math.min(cfg.PullSpeed, (flatOffset.Magnitude - cfg.StopDistance) * cfg.BrakeRate + 10)
-				constraint.VectorVelocity = toCaster * speed + Vector3.new(0, cfg.Lift, 0)
-			end
-			RunService.Heartbeat:Wait()
-		end
-
-		if isRoundActive() and ShoveService.isTargetable(target) and target.knockToken == token then
-			ShoveService.launch(target, Vector3.zero, 0.12, cfg.StunTime)
-		end
-	end)
 
 	return true
 end
@@ -11252,7 +11214,7 @@ function ShoveService.createBlast(position, color, startSize, endSize, lifetime,
 end
 
 -- Straight neon streak between two points. Used for the Dash trail and the
--- Magnet Pull beam.
+-- Shockwave Push radial streaks.
 function ShoveService.createBeam(from, to, color, thickness, lifetime, transparency)
 	local delta = to - from
 	local length = delta.Magnitude
@@ -13890,7 +13852,7 @@ end)
 	  * Big round SHOVE button in the bottom-right corner, with a cooldown
 	    fill and countdown number. (Desktop test key: E.)
 	  * A second round button right above it for the Power Orb ability you
-	    hold (DASH / SLAM / TORNADO / MAGNET), in the ability's colour, with
+	    hold (DASH / SLAM / TORNADO / PUSH), in the ability's colour, with
 	    its own cooldown fill. It is hidden until you pick up an orb.
 	    (Desktop test key: Q.)
 	  * Big centre banner for the 3-2-1 countdown, "SHOVE!", and the winner.
@@ -13903,7 +13865,7 @@ end)
 	The server is the boss for cool-downs: every RoundState message carries
 	the real cool-down left for SHOVE and for the held ability. The buttons
 	start counting down on the tap for instant feedback, then snap to the
-	server value (so a rejected tap, like using Magnet Pull with nobody in
+	server value (so a rejected tap, like using Shockwave Push with nobody in
 	range, does not leave the button stuck on cool-down).
 
 	It also turns server messages into sounds and screen shake (see ClientFx).
@@ -18396,10 +18358,11 @@ gameFxEvent.OnClientEvent:Connect(function(message)
 				ClientFx.play(abilityConfig.Sound or "Shove", 1.0, 1.0)
 				if message.ability == "GroundSlam" then
 					ClientFx.shake(0.3, 0.22)
+				elseif message.ability == "MagnetPull" then
+					ClientFx.shake(0.35, 0.2)
 				end
 			end
-			-- Turn to face the way the ability went (or was aimed), so a pulled rival
-			-- ends up in front of you, inside the SHOVE cone.
+			-- Turn to face the way the ability went (or was aimed), when it has a direction.
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			if root and typeof(message.aim) == "Vector3" then
 				root.CFrame = CFrame.lookAt(root.Position, root.Position + message.aim)
